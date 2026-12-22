@@ -1,0 +1,6 @@
+{
+  "name": "AurumGIS",
+  "description": "Geospatial macro gold-bias workbench implementing the 10-step Python, GeoPandas, CHIRPS, USGS, WGC, and GDELT workflow with live GC=F backtesting, QGIS GeoJSON export, and REST API.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
