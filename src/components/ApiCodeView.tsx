@@ -62,6 +62,12 @@ export const ApiCodeView: React.FC<ApiCodeViewProps> = ({ weights }) => {
         summary: 'Query GDELT 2.0 timeline volume for conflict spike ratios vs 8-week average.',
       },
       {
+        id: 'fundamentals',
+        method: 'GET',
+        path: '/api/fundamentals/timeline?hours=24&limit=25',
+        summary: 'Source-attributed XAU/USD articles with UTC first-seen timestamps and DST-aware FX session context.',
+      },
+      {
         id: 'health',
         method: 'GET',
         path: '/api/health',

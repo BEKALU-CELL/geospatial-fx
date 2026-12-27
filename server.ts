@@ -19,9 +19,16 @@ import {
   scoreCountries,
   scoreWeeklySeries,
 } from './src/utils/scoring.ts';
+import { FX_SESSION_CALENDAR } from './src/utils/fxSessions.ts';
+import {
+  GDELT_DOC_SOURCE,
+  GDELT_FUNDAMENTAL_QUERY,
+  normalizeGdeltArticle,
+} from './src/utils/fundamentalTimeline.ts';
 import type {
   CountryGoldData,
   GdeltRiskResponse,
+  FundamentalTimelineResponse,
   MarketApiResponse,
   ScoreWeights,
   WeeklyMarketPoint,
@@ -384,6 +391,7 @@ async function startServer() {
         '/api/countries',
         '/api/market/gcf',
         '/api/risk/gdelt',
+        '/api/fundamentals/timeline',
         '/api/score/compute',
         '/api/export/geojson',
         '/api/export/csv',
@@ -420,6 +428,54 @@ async function startServer() {
   app.get('/api/risk/gdelt', async (_req, res) => {
     const data = await fetchGdeltRisk();
     res.json(data);
+  });
+
+  app.get('/api/fundamentals/timeline', async (req, res) => {
+    const hours = Number(req.query.hours ?? 24);
+    const limit = Number(req.query.limit ?? 25);
+    if (!Number.isInteger(hours) || hours < 1 || hours > 168) {
+      res.status(400).json({ error: 'hours must be an integer between 1 and 168.' });
+      return;
+    }
+    if (!Number.isInteger(limit) || limit < 1 || limit > 75) {
+      res.status(400).json({ error: 'limit must be an integer between 1 and 75.' });
+      return;
+    }
+
+    try {
+      const url = new URL('https://api.gdeltproject.org/api/v2/doc/doc');
+      url.searchParams.set('query', GDELT_FUNDAMENTAL_QUERY);
+      url.searchParams.set('mode', 'artlist');
+      url.searchParams.set('format', 'json');
+      url.searchParams.set('timespan', `${hours}h`);
+      url.searchParams.set('maxrecords', String(limit));
+      url.searchParams.set('sort', 'datedesc');
+
+      const response = await fetch(url, { signal: AbortSignal.timeout(7000) });
+      if (!response.ok) throw new Error(`GDELT HTTP ${response.status}`);
+      const payload = (await response.json()) as { articles?: unknown };
+      if (!Array.isArray(payload.articles)) {
+        throw new Error('GDELT returned an invalid article list.');
+      }
+
+      const items = payload.articles.map(normalizeGdeltArticle);
+      const timeline: FundamentalTimelineResponse = {
+        instrument: { symbol: 'XAU/USD', name: 'Gold vs US dollar' },
+        fetchedAt: new Date().toISOString(),
+        windowHours: hours,
+        query: GDELT_FUNDAMENTAL_QUERY,
+        timestampBasis: 'GDELT first-seen time; this is not a verified publication or event time.',
+        calendar: FX_SESSION_CALENDAR,
+        sources: [GDELT_DOC_SOURCE],
+        items,
+      };
+      res.json(timeline);
+    } catch (err) {
+      res.status(502).json({
+        error: 'Unable to retrieve a valid XAU/USD fundamentals timeline from GDELT.',
+        detail: err instanceof Error ? err.message : 'Unknown upstream error.',
+      });
+    }
   });
 
   app.post('/api/score/compute', async (req, res) => {
