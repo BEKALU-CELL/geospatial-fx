@@ -129,6 +129,55 @@ export interface MarketApiResponse {
   weeks: WeeklyMarketPoint[];
 }
 
+export interface FxSession {
+  id: 'sydney' | 'tokyo' | 'london' | 'new-york';
+  name: string;
+  timeZone: string;
+  localTime: string;
+  localHours: string;
+}
+
+export interface FxMarketContext {
+  status: 'open' | 'closed';
+  activeSessions: FxSession[];
+}
+
+export interface FundamentalTimelineItem {
+  id: string;
+  observedAt: string;
+  timestampBasis: 'gdelt-first-seen';
+  title: string;
+  url: string;
+  source: {
+    name: string;
+    url: string;
+    provider: 'GDELT DOC 2.0';
+  };
+  sourceCountry?: string;
+  market: FxMarketContext;
+}
+
+export interface FundamentalTimelineResponse {
+  instrument: { symbol: 'XAU/USD'; name: string };
+  fetchedAt: string;
+  windowHours: number;
+  query: string;
+  timestampBasis: string;
+  calendar: {
+    id: string;
+    description: string;
+    week: string;
+    sessions: Array<{
+      id: string;
+      name: string;
+      timeZone: string;
+      localHours: string;
+    }>;
+  };
+  sources: string[];
+  items: FundamentalTimelineItem[];
+}
+
 export interface BacktestStats {
   count: number;
   pearsonR: number;
